@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="选模板，写一句只有你们懂的话，生成一张能分享的 AI 圣诞贺卡。">
+<title>Merry Shipmas · AI 圣诞贺卡</title>
+<!-- 卡面衬线：Noto Serif SC（思源宋体同源）；加载失败时回退到系统衬线栈，见 styles.css / app.js -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script defer src="https://app.merryshipmas.com/u.js" data-project="ai-christmas-card-generator-ea7795"></script>
+</head>
+<body>
+
+<!-- 分享视图（?view=share&t=…&to=…&body=…&from=…）：无后端，卡面状态全在 URL 参数里 -->
+<main class="share-view" id="shareView" hidden>
+  <div class="card share-card" id="shareCard" data-t="minimal" role="img" aria-label="圣诞贺卡">
+    <img id="shareBg" src="templates/template-01-minimal.jpg" alt="">
+    <div class="card-text">
+      <div class="to" id="shareTo"></div>
+      <div class="body" id="shareBody"></div>
+      <div class="from" id="shareFrom"></div>
+    </div>
+  </div>
+  <a class="primary share-cta" id="makeMine" href="./">做一张我的 · Make mine</a>
+</main>
+
+<main class="layout" id="editorView">
+  <section class="panel controls">
+    <h1 data-i18n="h1">🎄 AI 圣诞贺卡</h1>
+    <p class="sub" data-i18n="sub">选模板，写一句只有你们懂的话，生成一张能分享的卡。</p>
+
+    <span class="field-label" id="templatesLabel" data-i18n="templates">模板</span>
+    <div class="templates" id="templates" role="group" aria-labelledby="templatesLabel">
+      <button type="button" data-t="minimal" class="active" aria-pressed="true" data-i18n="tplMinimal">极简</button>
+      <button type="button" data-t="warm" aria-pressed="false" data-i18n="tplWarm">温暖</button>
+      <button type="button" data-t="snownight" aria-pressed="false" data-i18n="tplSnow">雪夜</button>
+    </div>
+
+    <label for="recipient" data-i18n="recipient">收卡人</label>
+    <input id="recipient" data-i18n-ph="recipientPh" placeholder="例如：小满" autocomplete="off">
+    <label for="relationship" data-i18n="relationship">你们的关系</label>
+    <select id="relationship">
+      <option value="朋友" data-i18n="relFriend">朋友</option><option value="家人" data-i18n="relFamily">家人</option><option value="恋人" data-i18n="relPartner">恋人</option>
+      <option value="同事" data-i18n="relCoworker">同事</option><option value="客户" data-i18n="relClient">客户</option>
+    </select>
+    <label for="tone" data-i18n="tone">语气</label>
+    <select id="tone">
+      <option value="温暖" data-i18n="toneWarm">温暖</option><option value="幽默" data-i18n="toneFunny">幽默</option><option value="正式" data-i18n="toneFormal">正式</option><option value="俏皮" data-i18n="tonePlayful">俏皮</option>
+    </select>
+    <label for="lang" data-i18n="lang">语言</label>
+    <select id="lang"><option value="zh">中文</option><option value="en">English</option></select>
+    <label for="detail" data-i18n="detail">一个只有你们懂的小细节（可选）</label>
+    <input id="detail" data-i18n-ph="detailPh" placeholder="例如：楼下那家热可可" autocomplete="off">
+    <label for="sender" data-i18n="sender">落款</label>
+    <input id="sender" data-i18n-ph="senderPh" placeholder="你的名字" autocomplete="off">
+
+    <button type="button" id="generate" class="primary" data-i18n="generate">生成 3 版文案</button>
+    <div class="options-head">
+      <span class="field-label" id="optionsLabel" data-i18n="options">文案版本</span>
+      <button type="button" id="shuffle" class="shuffle-btn"
+        aria-label="换一批文案（不会覆盖已编辑的卡面文案）">🔀 换一批文案</button>
+    </div>
+    <div id="options" class="options" role="group" aria-labelledby="optionsLabel"></div>
+    <p class="note" id="shuffleStatus" role="status" aria-live="polite"></p>
+
+    <label for="copy" data-i18n="copy">卡面文案（可手改）</label>
+    <textarea id="copy" rows="4" aria-describedby="overflowWarn"></textarea>
+    <p class="warn" id="overflowWarn" role="status" aria-live="polite" hidden></p>
+    <button type="button" id="download" class="primary download-btn" data-i18n="download">⬇ 下载 PNG</button>
+    <button type="button" id="share" class="secondary" data-i18n="share">复制分享链接</button>
+    <p class="note" id="shareStatus" role="status" aria-live="polite"></p>
+    <p class="note" data-i18n="note">文案可自由手改，点「换一批文案」再来几版灵感。分享链接把卡面内容编码在网址里，无需账号；链接较长，且拿到链接的人都能看到文案。</p>
+  </section>
+
+  <section class="panel preview-wrap" id="previewWrap" aria-label="贺卡预览">
+    <div class="card" id="card" data-t="minimal">
+      <img id="bg" src="templates/template-01-minimal.jpg" alt="">
+      <div class="card-text" id="cardText">
+        <div class="to" id="cardTo"></div>
+        <div class="body" id="cardBody"></div>
+        <div class="from" id="cardFrom"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
