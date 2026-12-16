@@ -2,12 +2,17 @@
 // Merry Shipmas 贺卡 app（骨架 V0.1 预搭 + 2026-12-12 按开场包 V1.3 §六设计决定拼装）。
 // AI 文案：优先 POST /.netlify/functions/generate（Nebius，Key 只在服务端环境变量），
 // 失败/超时自动回退本地文案池 generateCopy()，流程不断。
-// 分享模式无后端：卡面状态编码在 URL 参数（?view=share&t=&to=&body=&from=&lang=），
-// 限制：链接长、拿到链接者可见文案、改参数即改卡；短链 /c/xxx 待后端存储（排期 12-15）。
+// 分享模式无后端：卡面状态编码进短链 /c/<base64url(JSON)>（Netlify redirect 回 index），
+// 旧版 ?view=share&t=&to=&body=&from=&lang= 链接继续兼容。
+// 限制：无后端存储就做不到真·短 ID，payload 仍随文案变长（约为旧链接一半）；
+// 拿到链接者可见文案、改 payload 即改卡。
 const TEMPLATES = {
-  minimal:   { src: "templates/template-01-minimal.jpg",   color: "#23402e", top: 0.46 },
-  warm:      { src: "templates/template-02-warm.jpg",      color: "#5a2e1c", top: 0.58 },
-  snownight: { src: "templates/template-06-snownight.jpg", color: "#f4f7ff", top: 0.38, shadow: true },
+  minimal:   { src: "/templates/template-01-minimal.jpg",   color: "#23402e", top: 0.46 },
+  warm:      { src: "/templates/template-02-warm.jpg",      color: "#5a2e1c", top: 0.58 },
+  retro:     { src: "/templates/template-03-retro.jpg",     color: "#43301f", top: 0.40 },
+  playful:   { src: "/templates/template-04-playful.jpg",   color: "#1f4d33", top: 0.34 },
+  premium:   { src: "/templates/template-05-premium.jpg",   color: "#f3e9d2", top: 0.36, shadow: true, shadowColor: "rgba(0,0,0,0.6)" },
+  snownight: { src: "/templates/template-06-snownight.jpg", color: "#f4f7ff", top: 0.38, shadow: true },
 };
 // 卡面衬线（中文思源宋体一类）；界面保持无衬线（styles.css）。
 const SERIF = '"Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif';
@@ -26,7 +31,8 @@ const I18N = {
   zh: {
     title: "Merry Shipmas · AI 圣诞贺卡", h1: "🎄 AI 圣诞贺卡",
     sub: "选模板，写一句只有你们懂的话，生成一张能分享的卡。",
-    templates: "模板", tplMinimal: "极简", tplWarm: "温暖", tplSnow: "雪夜",
+    templates: "模板", tplMinimal: "极简", tplWarm: "温暖", tplRetro: "复古",
+    tplPlayful: "俏皮", tplPremium: "高级", tplSnow: "雪夜",
     recipient: "收卡人", recipientPh: "例如：小满",
     relationship: "你们的关系", relFriend: "朋友", relFamily: "家人",
     relPartner: "恋人", relCoworker: "同事", relClient: "客户",
@@ -48,7 +54,8 @@ const I18N = {
   en: {
     title: "Merry Shipmas · AI Christmas Card", h1: "🎄 AI Christmas Card",
     sub: "Pick a template, add a detail only you two know, and make a card you can share.",
-    templates: "Template", tplMinimal: "Minimal", tplWarm: "Warm", tplSnow: "Snowy Night",
+    templates: "Template", tplMinimal: "Minimal", tplWarm: "Warm", tplRetro: "Vintage",
+    tplPlayful: "Playful", tplPremium: "Premium", tplSnow: "Snowy Night",
     recipient: "Recipient", recipientPh: "e.g. Alex",
     relationship: "Your relationship", relFriend: "Friend", relFamily: "Family",
     relPartner: "Partner", relCoworker: "Coworker", relClient: "Client",
@@ -465,8 +472,8 @@ $("download").addEventListener("click", async () => {
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     if (t.shadow) {
-      // 雪夜：导出补文字阴影与预览一致（预览 0 1px 10px @380px 宽 → 导出等比放大）
-      ctx.shadowColor = "rgba(10,20,50,0.55)";
+      // 深底模板（雪夜/高级）：导出补文字阴影与预览一致（预览 0 1px 10px @380px 宽 → 导出等比放大）
+      ctx.shadowColor = t.shadowColor || "rgba(10,20,50,0.55)";
       ctx.shadowOffsetY = 3;
       ctx.shadowBlur = 28;
     }
@@ -489,14 +496,26 @@ $("download").addEventListener("click", async () => {
   }
 });
 
-/* ---------- 分享链接（URL 参数编码，无后端） ---------- */
+/* ---------- 分享短链 /c/<payload>（base64url 编码，无后端） ---------- */
+function encodeCard(state) {
+  const bytes = new TextEncoder().encode(JSON.stringify(state));
+  let bin = "";
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decodeCard(payload) {
+  const b64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
 function shareUrl() {
   const { body } = cardLines();
-  const params = new URLSearchParams({
-    view: "share", t: current, lang: $("lang").value,
-    to: $("recipient").value.trim(), body, from: $("sender").value.trim(),
+  const payload = encodeCard({
+    t: current, l: $("lang").value,
+    to: $("recipient").value.trim(), b: body, f: $("sender").value.trim(),
   });
-  return `${location.href.split(/[?#]/)[0]}?${params.toString()}`;
+  return `${location.origin}/c/${payload}`;
 }
 
 $("share").addEventListener("click", async () => {
@@ -512,12 +531,12 @@ $("share").addEventListener("click", async () => {
 });
 
 /* ---------- 分享视图 ---------- */
-function initShare(params) {
-  const key = TEMPLATES[params.get("t")] ? params.get("t") : "minimal";
-  const lang = params.get("lang") === "en" ? "en" : "zh";
-  const toName = (params.get("to") || "").slice(0, 40);
-  const fromName = (params.get("from") || "").slice(0, 40);
-  const body = (params.get("body") || "").slice(0, 500);
+function initShare(state) {
+  const key = TEMPLATES[state.t] ? state.t : "minimal";
+  const lang = state.l === "en" ? "en" : "zh";
+  const toName = String(state.to || "").slice(0, 40);
+  const fromName = String(state.f || "").slice(0, 40);
+  const body = String(state.b || "").slice(0, 500);
   const to = toName ? (lang === "zh" ? `致 ${toName}` : `Dear ${toName}`) : "";
   const from = fromName ? `— ${fromName}` : "";
 
@@ -528,7 +547,9 @@ function initShare(params) {
   $("makeMine").textContent = I18N[lang].makeMine;
   const card = $("shareCard");
   card.dataset.t = key;
+  // 模板图走根绝对路径：/c/<payload> 下相对路径会解析到 /c/ 下面导致背景 404
   $("shareBg").src = TEMPLATES[key].src;
+  $("makeMine").href = location.origin + "/";
   $("shareTo").textContent = to;
   $("shareBody").textContent = body;
   $("shareFrom").textContent = from;
@@ -539,8 +560,18 @@ function initShare(params) {
 
 /* ---------- 启动 ---------- */
 const params = new URLSearchParams(location.search);
-if (params.get("view") === "share") {
-  initShare(params);
+const shortMatch = location.pathname.match(/^\/c\/([A-Za-z0-9_-]+)\/?$/);
+let shareState = null;
+if (shortMatch) {
+  try { shareState = decodeCard(shortMatch[1]); } catch { shareState = null; }
+} else if (params.get("view") === "share") {
+  shareState = {
+    t: params.get("t"), l: params.get("lang"),
+    to: params.get("to"), b: params.get("body"), f: params.get("from"),
+  };
+}
+if (shareState) {
+  initShare(shareState);
 } else {
   $("card").dataset.t = current;
   $("generate").click();
@@ -548,11 +579,11 @@ if (params.get("view") === "share") {
 // 衬线字体到位后按真实字宽重判一次溢出档位（分享视图只重判档位，不重播揭示动画）
 if (document.fonts && document.fonts.ready) {
   document.fonts.ready.then(() => {
-    if (params.get("view") === "share") {
-      const key = TEMPLATES[params.get("t")] ? params.get("t") : "minimal";
+    if (shareState) {
+      const key = TEMPLATES[shareState.t] ? shareState.t : "minimal";
       applyTier($("shareCard"), fitBody(
-        (params.get("body") || "").slice(0, 500), key,
-        Boolean(params.get("to")), Boolean(params.get("from"))));
+        String(shareState.b || "").slice(0, 500), key,
+        Boolean(shareState.to), Boolean(shareState.f)));
     } else {
       render();
     }

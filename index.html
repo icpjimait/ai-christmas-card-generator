@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="/styles.css">
 <script defer src="https://app.merryshipmas.com/u.js" data-project="ai-christmas-card-generator-ea7795"></script>
 </head>
 <body>
@@ -17,14 +17,14 @@
 <!-- 分享视图（?view=share&t=…&to=…&body=…&from=…）：无后端，卡面状态全在 URL 参数里 -->
 <main class="share-view" id="shareView" hidden>
   <div class="card share-card" id="shareCard" data-t="minimal" role="img" aria-label="圣诞贺卡">
-    <img id="shareBg" src="templates/template-01-minimal.jpg" alt="">
+    <img id="shareBg" src="/templates/template-01-minimal.jpg" alt="">
     <div class="card-text">
       <div class="to" id="shareTo"></div>
       <div class="body" id="shareBody"></div>
       <div class="from" id="shareFrom"></div>
     </div>
   </div>
-  <a class="primary share-cta" id="makeMine" href="./">做一张我的 · Make mine</a>
+  <a class="primary share-cta" id="makeMine" href="/">做一张我的 · Make mine</a>
 </main>
 
 <main class="layout" id="editorView">
@@ -36,6 +36,9 @@
     <div class="templates" id="templates" role="group" aria-labelledby="templatesLabel">
       <button type="button" data-t="minimal" class="active" aria-pressed="true" data-i18n="tplMinimal">极简</button>
       <button type="button" data-t="warm" aria-pressed="false" data-i18n="tplWarm">温暖</button>
+      <button type="button" data-t="retro" aria-pressed="false" data-i18n="tplRetro">复古</button>
+      <button type="button" data-t="playful" aria-pressed="false" data-i18n="tplPlayful">俏皮</button>
+      <button type="button" data-t="premium" aria-pressed="false" data-i18n="tplPremium">高级</button>
       <button type="button" data-t="snownight" aria-pressed="false" data-i18n="tplSnow">雪夜</button>
     </div>
 
@@ -77,7 +80,7 @@
 
   <section class="panel preview-wrap" id="previewWrap" aria-label="贺卡预览">
     <div class="card" id="card" data-t="minimal">
-      <img id="bg" src="templates/template-01-minimal.jpg" alt="">
+      <img id="bg" src="/templates/template-01-minimal.jpg" alt="">
       <div class="card-text" id="cardText">
         <div class="to" id="cardTo"></div>
         <div class="body" id="cardBody"></div>
@@ -86,6 +89,6 @@
     </div>
   </section>
 </main>
-<script src="app.js"></script>
+<script src="/app.js"></script>
 </body>
 </html>
